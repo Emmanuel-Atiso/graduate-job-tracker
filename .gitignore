@@ -1,0 +1,3 @@
+# Never upload saved backups: they contain your job applications.
+job-tracker-backup-*.json
+.DS_Store
