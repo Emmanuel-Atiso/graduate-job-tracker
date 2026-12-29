@@ -20,13 +20,12 @@ This first version was generated with Claude, an AI assistant, from an idea by E
 | `capture.js` | Reads a job advert and sends its details to the tracker |
 | `sw.js` | Lets the app open without internet |
 | `manifest.webmanifest` | Name and icon when added to a Home Screen |
-| `privacy.html`, `support.html` | Public pages; fill in the `[square brackets]` before publishing |
+| `privacy.html`, `support.html` | Public privacy policy and help page |
 
 ## Publish with GitHub Pages
 
-1. Fill in every `[square bracket]` in `privacy.html` and `support.html`.
-2. Create a public repository and upload these files.
-3. In the repository, open Settings, then Pages. Choose the `main` branch and the root folder.
+1. Check that `privacy.html` and `support.html` are still accurate.
+2. In the repository, open Settings, then Pages. Choose the `main` branch and the root folder.
 
 Never put a backup file in the repository. It contains your job applications.
 
