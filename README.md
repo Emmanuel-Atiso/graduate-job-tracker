@@ -16,7 +16,8 @@ This first version was generated with Claude, an AI assistant, from an idea by E
 | --- | --- |
 | `index.html` | The parts of the page |
 | `style.css` | Colours and layout |
-| `app.js` | Saving, dates, the list and the form, in eight numbered sections |
+| `app.js` | Saving, dates, the list and the form, in nine numbered sections |
+| `help.js` | The advice, practice questions and links for each stage |
 | `capture.js` | Reads a job advert and sends its details to the tracker |
 | `sw.js` | Lets the app open without internet |
 | `manifest.webmanifest` | Name and icon when added to a Home Screen |
@@ -34,3 +35,4 @@ Never put a backup file in the repository. It contains your job applications.
 - Save jobs from other websites (written with Claude)
 - All jobs section and livelier design (written with Claude)
 - Sky that follows the time of day (written with Claude)
+- Help and practice for each stage (written with Claude)

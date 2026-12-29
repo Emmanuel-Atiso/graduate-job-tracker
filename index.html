@@ -33,8 +33,9 @@
   </header>
 
   <main class="wrap">
-    <div id="tools" class="tools" hidden>
+    <div id="tools" class="tools">
       <input id="search" type="search" placeholder="Search jobs" aria-label="Search jobs">
+      <button id="help-button">Help and practice</button>
       <button id="closed-button" aria-pressed="false">Closed (0)</button>
     </div>
     <div id="message">
@@ -86,6 +87,7 @@
         <p class="company"></p>
         <p class="next"></p>
         <p class="notes"></p>
+        <button class="help"></button>
         <a class="advert" target="_blank" rel="noopener noreferrer">View advert</a>
       </div>
       <select class="stage"></select>
@@ -113,6 +115,33 @@
     </form>
   </dialog>
 
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <label>Help with <select id="help-topic"></select></label>
+    <h2 id="help-title"></h2>
+    <p id="help-job"></p>
+    <p id="help-intro"></p>
+    <h3>Steps</h3>
+    <p id="help-progress" role="status"></p>
+    <ul id="help-steps"></ul>
+    <section id="help-practice">
+      <h3 id="help-question-title"></h3>
+      <p id="help-question"></p>
+      <p id="help-hint" hidden></p>
+      <div class="tools">
+        <button id="hint-button">Show a hint</button>
+        <button id="question-button">Try another</button>
+      </div>
+    </section>
+    <section id="help-email">
+      <h3>Email you can use</h3>
+      <textarea id="help-email-text" rows="11" aria-label="Email you can edit and copy"></textarea>
+      <button id="email-button">Copy email</button>
+    </section>
+    <h3>Free guides</h3>
+    <ul id="help-links"></ul>
+    <button id="help-close" class="main-button">Done</button>
+  </dialog>
+
   <dialog id="capture-dialog" aria-labelledby="capture-title">
     <h2 id="capture-title">Save jobs from other websites</h2>
     <p>Add this button to your browser once. Then press it on any job advert, and the tracker opens with the details filled in.</p>
@@ -130,6 +159,7 @@
 
   <div id="toast" role="status" hidden><span id="toast-text"></span><button id="undo-button">Undo</button></div>
   <script src="capture.js"></script>
+  <script src="help.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

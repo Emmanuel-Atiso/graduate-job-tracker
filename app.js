@@ -54,6 +54,8 @@ function cleanJobs(list) {
       if (!Object.hasOwn(STAGES, job.stage)) job.stage = 'saved';
       if (!parseDate(job.due)) job.due = '';
       if (!parseDate(job.applied)) job.applied = '';
+      // "ticks" remembers finished help steps, such as "saved-read".
+      job.ticks = Array.isArray(item.ticks) ? item.ticks.filter(tick => typeof tick === 'string').slice(0, 100) : [];
       return job;
     });
 }
@@ -115,7 +117,7 @@ function drawPage() {
     : due ? `${due} ${due === 1 ? 'thing needs' : 'things need'} doing this week`
     : 'Nothing due this week';
 
-  $('tools').hidden = !jobs.length;
+  $('search').hidden = $('closed-button').hidden = !jobs.length;
   $('closed-button').textContent = `Closed (${jobs.length - open.length})`;
   $('closed-button').setAttribute('aria-pressed', stageFilter === 'closed');
   $('steps').classList.toggle('filtered', stageFilter !== '');
@@ -195,6 +197,12 @@ function makeRow(job) {
   if (/^https?:\/\//i.test(job.link)) find('.advert').href = job.link;
   else find('.advert').remove();
 
+  const guide = GUIDES[job.stage];
+  const done = doneSteps(job, job.stage);
+  find('.help').textContent = done ? `${guide.button}: ${done} of ${guide.steps.length} done` : guide.button;
+  find('.help').setAttribute('aria-label', `Help for ${job.role} at ${job.company}: ${find('.help').textContent}`);
+  find('.help').addEventListener('click', () => openHelp(job.stage, job.id));
+
   const menu = find('.stage');
   fillStages(menu);
   menu.value = job.stage;
@@ -243,7 +251,8 @@ function withAppliedDate(job) {
 
 function submitForm(event) {
   event.preventDefault();
-  const job = { id: editingId || newId() };
+  const existing = jobs.find(item => item.id === editingId);
+  const job = { id: editingId || newId(), ticks: existing ? existing.ticks : [] };
   for (const field of FIELDS) job[field] = form.elements[field].value.trim();
   if (!job.company || !job.role) return showToast('Add a company and a role.');
   if (job.link && !/^[a-z][a-z\d+.-]*:/i.test(job.link)) job.link = `https://${job.link}`;
@@ -392,7 +401,115 @@ function setUpCapture() {
   $('capture-close').addEventListener('click', () => $('capture-dialog').close());
 }
 
-/* 7. THE SKY
+/* 7. HELP WITH EACH STEP
+   The advice itself is in help.js. This part shows it and saves the ticks. */
+
+let helpStage = 'saved';
+let helpJobId = null;       // null means general help, not for one job
+let questionNumber = 0;
+
+function doneSteps(job, stage) {
+  return GUIDES[stage].steps.filter(([id]) => job.ticks.includes(`${stage}-${id}`)).length;
+}
+
+function openHelp(stage, jobId = null) {
+  helpStage = stage;
+  helpJobId = jobId;
+  questionNumber = 0;
+  drawHelp();
+  if (!$('help-dialog').open) $('help-dialog').showModal();
+  $('help-dialog').scrollTop = 0;
+}
+
+function drawHelp() {
+  const guide = GUIDES[helpStage];
+  const job = jobs.find(item => item.id === helpJobId);
+
+  $('help-topic').value = helpStage;
+  $('help-title').textContent = guide.title;
+  $('help-job').textContent = job ? `For ${job.role} at ${job.company}` : '';
+  $('help-intro').textContent = guide.intro;
+  $('help-steps').replaceChildren(...guide.steps.map(([id, text]) => makeStep(`${helpStage}-${id}`, text, job)));
+  drawHelpProgress();
+
+  $('help-practice').hidden = !guide.questions;
+  if (guide.questions) drawQuestion();
+
+  $('help-email').hidden = !guide.email;
+  if (guide.email) $('help-email-text').value = guide.email(job ? job.role : '[job title]', job ? job.company : '[company]');
+  $('email-button').textContent = 'Copy email';
+
+  $('help-links').replaceChildren(...guide.links.map(([name, source, address]) => {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = address;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = name;
+    item.append(link, ` (${source})`);
+    return item;
+  }));
+}
+
+// With a job, each step has a tick box. In general help it is a plain list.
+function makeStep(tick, text, job) {
+  const item = document.createElement('li');
+  if (!job) {
+    item.textContent = text;
+    return item;
+  }
+  const label = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = job.ticks.includes(tick);
+  box.addEventListener('change', () => {
+    const saved = saveJobs(jobs.map(other => other.id !== job.id ? other : {
+      ...other, ticks: box.checked ? [...other.ticks, tick] : other.ticks.filter(old => old !== tick)
+    }));
+    if (!saved) box.checked = !box.checked;
+    drawHelpProgress();
+  });
+  label.append(box, text);
+  item.append(label);
+  return item;
+}
+
+function drawHelpProgress() {
+  const job = jobs.find(item => item.id === helpJobId);
+  const total = GUIDES[helpStage].steps.length;
+  const done = job ? doneSteps(job, helpStage) : 0;
+  $('help-progress').textContent = !job ? 'Open help from a job to tick these off.'
+    : done === total ? 'All done. You’re ready!' : `${done} of ${total} done`;
+}
+
+function drawQuestion() {
+  const guide = GUIDES[helpStage];
+  const [question, hint] = guide.questions[questionNumber % guide.questions.length];
+  $('help-question-title').textContent = guide.questionTitle;
+  $('help-question').textContent = question;
+  $('help-hint').textContent = hint;
+  $('help-hint').hidden = true;
+  $('hint-button').hidden = false;
+}
+
+function setUpHelp() {
+  $('help-topic').replaceChildren(...Object.entries(GUIDES).map(([stage, guide]) => new Option(guide.button, stage)));
+  $('help-topic').addEventListener('change', () => openHelp($('help-topic').value, helpJobId));
+  $('help-button').addEventListener('click', () => openHelp(GUIDES[stageFilter] ? stageFilter : 'saved'));
+  $('help-close').addEventListener('click', () => $('help-dialog').close());
+  $('hint-button').addEventListener('click', () => { $('help-hint').hidden = false; $('hint-button').hidden = true; });
+  $('question-button').addEventListener('click', () => { questionNumber++; drawQuestion(); });
+  $('email-button').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('help-email-text').value);
+      $('email-button').textContent = 'Copied';
+    } catch {
+      $('email-button').textContent = 'Copy was blocked';
+    }
+  });
+}
+
+/* 8. THE SKY
    The sky follows the clock on the person's device. We don't ask where they
    are, so sunrise and sunset are estimates based on the UK's seasons. */
 
@@ -425,7 +542,7 @@ function drawSky() {
   header.style.setProperty('--sun-y', `${y}px`);
 }
 
-/* 8. START THE APP */
+/* 9. START THE APP */
 
 for (const stage of Object.keys(STAGES).filter(name => name !== 'closed')) {
   const button = document.createElement('button');
@@ -462,6 +579,7 @@ document.addEventListener('visibilitychange', drawSky);
 jobs = loadJobs();
 drawPage();
 setUpCapture();
+setUpHelp();
 receiveJob();
 window.addEventListener('hashchange', receiveJob);
 
